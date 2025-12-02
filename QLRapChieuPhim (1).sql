@@ -1,0 +1,1690 @@
+﻿CREATE DATABASE QLRapPhim;
+GO
+USE QLRapPhim;
+GO
+
+-- ******************************************************************************************
+-- Tạo bảng
+-- ******************************************************************************************
+-- Bảng Khách hàng
+CREATE TABLE KhachHang (
+    KhachHangID INT IDENTITY(1,1) PRIMARY KEY,
+    TenKhachHang NVARCHAR(255) NOT NULL,
+    Email NVARCHAR(255),
+    DienThoai VARCHAR(20) UNIQUE,
+	NgaySinh DATE
+);
+
+-- Bảng Thể loại phim
+CREATE TABLE TheLoai (
+    TheLoaiID INT IDENTITY(1,1) PRIMARY KEY,
+    TenTheLoai NVARCHAR(50) NOT NULL
+);
+
+-- Bảng Chi nhánh
+CREATE TABLE ChiNhanh (
+    ChiNhanhID INT IDENTITY(1,1) PRIMARY KEY,
+    TenChiNhanh NVARCHAR(255) NOT NULL,
+    DiaChi NVARCHAR(255),
+    DienThoai VARCHAR(20),
+	Email VARCHAR(255),
+    Hotline VARCHAR(20)
+);
+
+-- Bảng LoaiGhe
+CREATE TABLE LoaiGhe (
+    LoaiGheID INT IDENTITY(1,1) PRIMARY KEY,
+    TenLoaiGhe NVARCHAR(50) NOT NULL,
+    GiaTienPhuTro MONEY DEFAULT 0
+);
+
+-- Bảng Phim
+CREATE TABLE Phim (
+    PhimID INT IDENTITY(1,1) PRIMARY KEY,
+    TenPhim NVARCHAR(255) NOT NULL,
+    DaoDien NVARCHAR(255),
+    TheLoaiID INT NOT NULL,
+    ThoiLuongPhut INT,
+    NgayCongChieu DATE,
+    MoTa NVARCHAR(MAX),
+	Poster VARCHAR(255),
+	PhanLoai VARCHAR(10) DEFAULT 'P',
+    FOREIGN KEY (TheLoaiID) REFERENCES TheLoai(TheLoaiID)
+);
+
+-- Bảng PhongChieu
+CREATE TABLE PhongChieu (
+    PhongChieuID INT IDENTITY(1,1) PRIMARY KEY,
+    TenPhong NVARCHAR(100) NOT NULL,
+    SucChua INT,
+    LoaiManHinh NVARCHAR(50),
+    ChiNhanhID INT NOT NULL,
+    FOREIGN KEY (ChiNhanhID) REFERENCES ChiNhanh(ChiNhanhID)
+);
+
+-- Bảng Ghế
+CREATE TABLE Ghe (
+    GheID INT IDENTITY(1,1) PRIMARY KEY,
+    PhongChieuID INT,
+    LoaiGheID INT NOT NULL,
+    HangGhe VARCHAR(10),
+    SoGhe INT,
+    FOREIGN KEY (PhongChieuID) REFERENCES PhongChieu(PhongChieuID),
+    FOREIGN KEY (LoaiGheID) REFERENCES LoaiGhe(LoaiGheID)
+);
+
+-- Bảng Nhân Viên
+CREATE TABLE NhanVien (
+    NhanVienID INT IDENTITY(1,1) PRIMARY KEY,
+    TenNhanVien NVARCHAR(255) NOT NULL,
+    ChucVu NVARCHAR(50),
+    ChiNhanhID INT NOT NULL,
+	UserName VARCHAR(100) UNIQUE ,
+    PasswordHash VARCHAR(255),
+    DienThoai VARCHAR(20),
+    FOREIGN KEY (ChiNhanhID) REFERENCES ChiNhanh(ChiNhanhID)
+);
+
+-- Bảng Suất chiếu
+CREATE TABLE SuatChieu (
+    SuatChieuID INT IDENTITY(1,1) PRIMARY KEY,
+    PhimID INT,
+    PhongChieuID INT NOT NULL,
+    ThoiGianChieu DATETIME NOT NULL,
+    SoGheTrong INT,
+    FOREIGN KEY (PhimID) REFERENCES Phim(PhimID),
+    FOREIGN KEY (PhongChieuID) REFERENCES PhongChieu(PhongChieuID)
+);
+
+-- Bảng Đặt vé
+CREATE TABLE DatVe (
+    DatVeID INT IDENTITY(1,1) PRIMARY KEY,
+    KhachHangID INT NOT NULL,
+    SuatChieuID INT NOT NULL,
+    ThoiGianDat DATETIME,
+    TongTien MONEY,
+    TrangThai NVARCHAR(50),
+    FOREIGN KEY (KhachHangID) REFERENCES KhachHang(KhachHangID),
+    FOREIGN KEY (SuatChieuID) REFERENCES SuatChieu(SuatChieuID)
+);
+
+-- Bảng Vé
+CREATE TABLE Ve (
+    VeID INT IDENTITY(1,1) PRIMARY KEY,
+    DatVeID INT NOT NULL,
+    GheID INT NOT NULL,
+    GiaTien MONEY,
+    FOREIGN KEY (DatVeID) REFERENCES DatVe(DatVeID),
+    FOREIGN KEY (GheID) REFERENCES Ghe(GheID)
+);
+
+-- Bảng Thanh toán
+CREATE TABLE ThanhToan (
+    ThanhToanID INT IDENTITY(1,1) PRIMARY KEY,
+    DatVeID INT NOT NULL,
+    PhuongThucThanhToan NVARCHAR(50),
+    SoTien MONEY,
+    ThoiGianThanhToan DATETIME,
+    FOREIGN KEY (DatVeID) REFERENCES DatVe(DatVeID)
+);
+go
+-- 1. Tạo bảng lưu lịch sử thay đổi số điện thoại khách hàng
+CREATE TABLE KhachHangLog (
+    LogID INT IDENTITY(1,1) PRIMARY KEY,
+    KhachHangID INT,
+    DienThoaiCu VARCHAR(20),
+    DienThoaiMoi VARCHAR(20),
+    NgayCapNhat DATETIME
+);
+GO
+-- 2. Tạo bảng lưu lịch sử các vé bị xóa
+CREATE TABLE VeLog (
+    LogID INT IDENTITY(1,1) PRIMARY KEY,
+    VeID_Deleted INT,
+    GiaTien MONEY,
+    NgayXoa DATETIME
+);
+GO
+
+-- ******************************************************************************************
+-- THÊM DỮ LIỆU
+-- ******************************************************************************************
+go
+-----------------------------------
+-- Dữ liệu LoaiGhe
+-----------------------------------
+INSERT INTO LoaiGhe (TenLoaiGhe, GiaTienPhuTro) VALUES
+(N'Thường', 0),
+(N'VIP', 20000),
+(N'Đôi', 50000);
+go
+-----------------------------------
+-- Dữ liệu TheLoai
+-----------------------------------
+INSERT INTO TheLoai (TenTheLoai) VALUES
+(N'Hành động'),
+(N'Viễn tưởng'),
+(N'Hoạt hình'),
+(N'Kinh dị'),
+(N'Phiêu lưu'),
+(N'Khoa học viễn tưởng'),
+(N'Tâm lý');
+go
+-----------------------------------
+-- Dữ liệu ChiNhanh
+-----------------------------------
+INSERT INTO ChiNhanh (TenChiNhanh, DiaChi, DienThoai,Email,Hotline) VALUES
+(N'Rạp CGV Nguyễn Huệ', N'123 Nguyễn Huệ, Q1, TPHCM', '0123456789','cgv_nguyenhue@cgv.vn','19001001'),
+(N'Rạp CGV Tân Phú', N'65 Tân Sơn Nhì, Tân Phú, TPHCM', '0987654321','CGV_tanphu@cgv.vn','19001002'),
+(N'Rạp CGV Bitexco', N'2 Hai Triều, Q1, TPHCM', '02838990000','CGV_bitexco@cgv.vn','19001003'),
+(N'Rạp CGV Gò Vấp', N'242 Nguyễn Văn Lượng, Gò Vấp, TPHCM', '02839870000','CGV_govap@cgv.vn','19001004' );
+go
+-----------------------------------
+-- Dữ liệu Phim
+-----------------------------------
+INSERT INTO Phim (TenPhim, DaoDien, TheLoaiID, ThoiLuongPhut, NgayCongChieu, MoTa, Poster, Phanloai) VALUES
+(N'Avengers: Endgame', N'Anh em Russo', 1, 180, '2019-04-26', N'Cuộc chiến cuối cùng chống lại Thanos', 'anh1.jpg', 'R13'),
+(N'Inception', N'Christopher Nolan', 2, 148, '2010-07-16', N'Khám phá thế giới trong mơ', 'anh2.jpg', 'R13'),
+(N'Toy Story 4', N'Josh Cooley', 3, 100, '2019-06-21', N'Cuộc phiêu lưu của Woody và Buzz', 'anh3.jpg', 'P'),
+(N'The Conjuring', N'James Wan', 4, 112, '2013-07-19', N'Phim kinh dị nổi tiếng', 'anh4.jpg', 'R18'),
+(N'Avatar 2', N'James Cameron', 6, 192, '2022-12-16', N'Phiêu lưu thế giới Pandora', 'anh5.jpg', 'P'),
+(N'Ninja Rùa: Hồn Loạn Tuổi Teen', N'Jeff Rowe', 3, 140, '2023-08-02', N'Phim hoạt hình hành động', 'anh6.jpg', 'P'),
+(N'Fast & Furious 10', N'Louis Leterrier', 1, 141, '2023-05-19', N'Hành động tốc độ cao', 'anh7.jpg', 'R16'),
+(N'Conan Movie 26', N'Yuzuru Tachikawa', 5, 110, '2023-04-14', N'Thám tử lừng danh Conan', 'anh8.jpg', 'P'),
+(N'Insidious 5', N'Patrick Wilson', 4, 107, '2023-07-07', N'Kinh dị rùng rợn', 'anh9.jpg', 'R18'),
+(N'Jurassic World: Dominion', N'Daniel Kwan', 5, 147, '2022-06-10', N'Cuộc phiêu lưu mới với khủng long', 'anh10.jpg', 'R13'),
+(N'Spider-Man: No Way Home', N'Jon Watts', 1, 148, '2021-12-17', N'Spider-Man đối mặt với nhiều thế giới', 'anh11.jpg', 'R13'),
+(N'Encanto', N'Byron Howard', 3, 102, '2021-11-24', N'Một gia đình với phép thuật ở Colombia', 'anh12.jpg', 'P'),
+(N'The Batman', N'Matt Reeves', 1, 175, '2022-03-04', N'Người Dơi điều tra tội ác ở Gotham', 'anh13.jpg', 'R16'),
+(N'Dune', N'Denis Villeneuve', 6, 155, '2021-10-22', N'Cuộc chiến sinh tồn trên hành tinh sa mạc', 'anh14.jpg', 'R13'),
+(N'Mắt Biếc', N'Victor Vũ', 7, 120, '2019-12-20', N'Chuyện tình cảm động giữa Ngạn và Hà Lan', 'anh15.jpg', 'R16'),
+(N'Bẫy Ngọt Ngào', N'Victor Vũ', 2, 105, '2019-10-25', N'Một vụ án ly kỳ đan xen tình cảm', 'anh16.jpg', 'R18'),
+(N'Ròm', N'Nguyễn Quốc Vũ', 1, 110, '2019-09-20', N'Cậu bé bán vé số đối mặt với đời sống khắc nghiệt', 'anh17.jpg', 'R16'),
+(N'Tiệc Trăng Máu', N'Tạ Nguyên Phúc', 7, 125, '2020-12-25', N'Tình bạn, bí mật và những bất ngờ trong bữa tiệc', 'anh18.jpg', 'R18'),
+(N'Em Chưa 18', N'Lê-Văn Kiệt', 7, 115, '2017-12-22', N'Chuyện tình học trò hài hước và lãng mạn', 'anh19.jpg', 'R16');
+go
+-----------------------------------
+-- Dữ liệu PhongChieu
+-----------------------------------
+INSERT INTO PhongChieu (TenPhong, SucChua, LoaiManHinh, ChiNhanhID) VALUES
+(N'Phòng 1', 50, N'2D', 1),
+(N'Phòng 2', 40, N'3D', 2),
+(N'Phòng 3', 60, N'IMAX', 1),
+(N'Phòng 4', 70, N'4DX', 3),
+(N'Phòng 5', 80, N'2D', 4),
+(N'Phòng 6', 100, N'IMAX', 3);
+go
+-----------------------------------
+-- Dữ liệu NhanVien
+-----------------------------------
+INSERT INTO NhanVien (TenNhanVien, ChucVu, ChiNhanhID,UserName,PasswordHash,DienThoai) VALUES
+(N'Nguyễn Quốc An', N'Quản lý Chi Nhánh', 1,'An','123','0901111101'),
+(N'Nguyễn Thị Thùy Trang', N'Quản lý Chi Nhánh', 2,'Trang','123','0901111102'),
+(N'Lê Thị Thùy Duyên', N'Quản lý Nhân Viên', 1,'Duyen','456','0901111103'),
+(N'Dương Hoàng Long', N'Quản lý Nhân Viên', 3,'Long','456','0901111104'),
+(N'Phạm Minh Nhật', N'Nhân viên', 1,'Nhat','123','0901111105'),
+(N'Phạm Minh A', N'Nhân viên', 2,'tk2','123','0901111106'),
+(N'Nguyễn Thị B', N'Nhân viên', 3,'tk3','123','0901111107');
+go
+-----------------------------------
+-- Dữ liệu KhachHang
+-----------------------------------
+INSERT INTO KhachHang (TenKhachHang, Email, DienThoai, NgaySinh) VALUES
+(N'Nguyễn Văn An', 'annguyen@gmail.com', '0901234567', '1995-05-10'), -- 29 tuổi (Đủ mọi loại)
+(N'Trần Thị Bích', 'bichtran@hotmail.com', '0918765432', '2000-11-20'), -- 24 tuổi
+(N'Lê Minh Cường', 'cuongle@outlook.com', '0987123456', '2010-01-01'), -- 14 tuổi (Chưa đủ R16, R18)
+(N'Phạm Thu Dung', 'dungpham@fpt.vn', '0354987654', '2016-08-15'),   -- 8 tuổi (Chỉ xem P)
+(N'Hoàng Việt Anh', 'vietanhhoang@gmail.com', '0932109876', '1988-03-12'),
+(N'Võ Tấn Phát', 'phatvo@yahoo.com', '0869543210', '1999-12-25'),
+(N'Đỗ Mai Phương', 'phuongdo@outlook.com', '0903334445', '2005-07-07'), -- 19 tuổi (Đủ R18)
+(N'Bùi Thanh Tâm', 'tambui@fpt.vn', '0912121212', '2008-09-09'),     -- 16 tuổi
+(N'Dương Quang Khải', 'khaiduong@gmail.com', '0977889900', '1992-04-30'), -- 12 tuổi
+(N'Tạ Hoàng Yến', 'yenta@hotmail.com', '0399887766', '2012-02-14'); 
+go
+-----------------------------------
+-- Dữ liệu SuatChieu
+-----------------------------------
+INSERT INTO SuatChieu (PhimID, PhongChieuID, ThoiGianChieu, SoGheTrong) VALUES
+(1, 1, '2025-11-15 18:00', 50),
+(2, 2, '2025-11-16 20:00', 40),
+(3, 3, '2025-11-17 15:30', 60),
+(5, 4, '2025-11-15 19:00', 70),
+(6, 5, '2025-11-16 14:00', 80),
+(7, 6, '2025-11-17 21:30', 100),
+(8, 1, '2025-11-18 10:00', 50),
+(9, 2, '2025-11-18 23:45', 40);
+go
+-----------------------------------
+-- Dữ liệu Ghe
+-----------------------------------
+INSERT INTO Ghe (PhongChieuID, LoaiGheID, HangGhe, SoGhe) VALUES
+(1, 1, N'A', 1),
+(1, 2, N'A', 2),
+(2, 3, N'B', 1),
+(3, 1, N'A', 1),
+(3, 2, N'A', 2),
+(3, 3, N'C', 1),
+(4, 1, N'A', 1),
+(4, 1, N'A', 2),
+(4, 2, N'B', 1),
+(5, 1, N'A', 1),
+(5, 3, N'C', 1),
+(6, 1, N'A', 1),
+(6, 2, N'D', 1),
+(6, 1, N'E', 1);
+go
+-----------------------------------
+-- Dữ liệu DatVe
+-----------------------------------
+INSERT INTO DatVe (KhachHangID, SuatChieuID, ThoiGianDat, TongTien, TrangThai) VALUES
+(1, 1, '2025-11-10 14:30', 150000, N'Đã thanh toán'),
+(2, 2, '2025-11-12 16:45', 120000, N'Chưa thanh toán'),
+(3, 4, '2025-11-14 12:00', 250000, N'Đã thanh toán'),
+(4, 5, '2025-11-15 09:30', 120000, N'Chờ thanh toán'),
+(5, 6, '2025-11-15 20:15', 300000, N'Đã thanh toán'),
+(6, 7, '2025-11-16 15:45', 180000, N'Đã hủy');
+go
+-----------------------------------
+-- Dữ liệu Ve
+-----------------------------------
+INSERT INTO Ve (DatVeID, GheID, GiaTien) VALUES
+(1, 1, 150000),
+(2, 3, 120000),
+(3, 4, 110000),
+(3, 7, 120000),
+(3, 8, 130000),
+(4, 10, 120000),
+(5, 13, 150000),
+(5, 14, 150000),
+(6, 3, 180000);
+go
+-----------------------------------
+-- Dữ liệu ThanhToan
+-----------------------------------
+INSERT INTO ThanhToan (DatVeID, PhuongThucThanhToan, SoTien, ThoiGianThanhToan) VALUES
+(1, N'Thẻ tín dụng', 150000, '2025-11-10 14:35'),
+(3, N'ZaloPay', 250000, '2025-11-14 12:05'),
+(5, N'Ví MoMo', 300000, '2025-11-15 20:17'),
+(1, N'Tiền mặt', 150000, '2025-11-10 15:10');
+GO
+
+---------------------
+-- Update
+-----------------
+ALTER TABLE PHONGCHIEU
+ADD CONSTRAINT CK_PhongChieu_SucChua CHECK (SucChua > 0);
+GO
+-------------------
+-- ******************************************************************************************
+-- PROC, FUNC, TRIGGER, CURSOR
+-- ******************************************************************************************
+------------------------------------------------------------
+--  STORED PROCEDURES
+------------------------------------------------------------
+-- 1. PROCEDURES CHO BẢNG VE
+CREATE PROCEDURE SP_CAPNHATTONGTIEN_DATVE
+    @DATVEID INT
+AS
+BEGIN
+    DECLARE @TONG MONEY;
+
+    SELECT @TONG = ISNULL(SUM(GIATIEN), 0)
+    FROM VE
+    WHERE DATVEID = @DATVEID;
+
+    UPDATE DATVE
+    SET TONGTIEN = @TONG
+    WHERE DATVEID = @DATVEID;
+END;
+GO
+-- DÙNG: EXEC SP_THEMVE_TUDONGTINHGIA @DATVEID = 1, @GHEID = 10, @GIACOBAN = 120000;
+
+CREATE PROCEDURE SP_THEMVE_TUDONGTINHGIA
+    @DATVEID INT,
+    @GHEID INT,
+    @GIACOBAN MONEY
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    DECLARE @GIACHINHTHUC MONEY;
+    DECLARE @NGAYCHIEU DATETIME;
+    DECLARE @GIAPHUTRO MONEY;
+    
+    -- 1. LẤY NGÀY CHIẾU (TỪ SUATCHIEU) VÀ GIÁ PHỤ THU (TỪ LOAIGHE)
+    SELECT @NGAYCHIEU = SC.THOIGIANCHIEU
+    FROM SUATCHIEU SC
+    JOIN DATVE DV ON DV.SUATCHIEUID = SC.SUATCHIEUID
+    WHERE DV.DATVEID = @DATVEID;
+
+    SELECT @GIAPHUTRO = ISNULL(LG.GIATIENPHUTRO, 0)
+    FROM GHE G
+    JOIN LOAIGHE LG ON G.LOAIGHEID = LG.LOAIGHEID
+    WHERE G.GHEID = @GHEID;
+
+    -- 2. TÍNH GIÁ: (GIÁ GỐC + PHỤ THU) * HỆ SỐ NGÀY
+    DECLARE @TONGGIATAM MONEY = @GIACOBAN + @GIAPHUTRO;
+    DECLARE @THU INT = DATEPART(WEEKDAY, @NGAYCHIEU);
+
+    IF @THU IN (2, 3) -- THỨ 2, 3: GIẢM 5%
+        SET @GIACHINHTHUC = @TONGGIATAM * 0.95;
+    ELSE IF @THU IN (7, 1) -- THỨ 7, CN (1 LÀ CHỦ NHẬT): TĂNG 5%
+        SET @GIACHINHTHUC = @TONGGIATAM * 1.05;
+    ELSE 
+        SET @GIACHINHTHUC = @TONGGIATAM;
+
+    -- 3. THÊM VÉ VÀO BẢNG VE
+    INSERT INTO VE (DATVEID, GHEID, GIATIEN)
+    VALUES (@DATVEID, @GHEID, @GIACHINHTHUC);
+
+    -- 4. CẬP NHẬT NGAY TỔNG TIỀN CHO DATVE
+    EXEC SP_CAPNHATTONGTIEN_DATVE @DATVEID;
+END;
+GO
+-- 2. PROCEDURES CHO PHONGCHIEU
+CREATE PROCEDURE SP_THEMPHONGCHIEUMOI
+    @TENPHONG NVARCHAR(100),
+    @SUCCHUA INT,
+    @LOAIMANHINH NVARCHAR(50),
+    @CHINHANHID INT
+AS
+BEGIN
+ 
+
+    INSERT INTO PHONGCHIEU (TENPHONG, SUCCHUA, LOAIMANHINH, CHINHANHID)
+    VALUES ( @TENPHONG, @SUCCHUA, @LOAIMANHINH, @CHINHANHID);
+END;
+GO
+-- 3. PROCEDURES CHO KHACHHANG
+CREATE PROCEDURE SP_DANGKYKHACHHANG
+    @TENKHACHHANG NVARCHAR(255),
+    @EMAIL NVARCHAR(255),
+    @DIENTHOAI VARCHAR(20),
+	@NGAYSINH DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+	 IF DATEADD(YEAR, 6, @NGAYSINH) > GETDATE()
+    BEGIN
+        SELECT N'LỖI: Khách hàng quá nhỏ tuổi để đăng ký (Phải > 6 tuổi).' AS THONGBAO;
+        RETURN;
+    END
+
+    IF EXISTS (SELECT 1 FROM KHACHHANG WHERE EMAIL = @EMAIL)
+    BEGIN
+
+        SELECT N'LỖI: EMAIL ĐÃ TỒN TẠI' AS THONGBAO; 
+        RETURN -1;
+    END
+
+    INSERT INTO KHACHHANG (TENKHACHHANG, EMAIL, DIENTHOAI, NGAYSINH)
+    VALUES (@TENKHACHHANG, @EMAIL, @DIENTHOAI, @NGAYSINH);
+    
+    -- TRẢ VỀ ID VỪA TẠO ĐỂ ỨNG DỤNG CÓ THỂ SỬ DỤNG NGAY
+    SELECT SCOPE_IDENTITY() AS NEWKHACHHANGID;
+END;
+GO
+-- 4. PROCEDURES CHO GHE / LOẠI GHẾ
+CREATE PROCEDURE SP_TAOCAUHINHGHEMACDINH (
+    @PHONGCHIEUID INT,
+    @TONGSOHANG INT,
+    @TONGSOGHEMOIHANG INT,
+    @LOAIGHETHUONGID INT
+)
+AS
+BEGIN
+    DECLARE @HANG CHAR(1) = 'A';
+    DECLARE @SOGHE INT;
+    -- KIỂM TRA PHÒNG ĐÃ CÓ GHẾ CHƯA
+    IF EXISTS (SELECT 1 FROM GHE WHERE PHONGCHIEUID = @PHONGCHIEUID)
+    BEGIN
+        RAISERROR(N'PHÒNG CHIẾU NÀY ĐÃ CÓ CẤU HÌNH GHẾ.', 16, 1);
+        RETURN;
+    END
+    -- TẠO GHẾ
+    WHILE ASCII(@HANG) <= ASCII('A') + @TONGSOHANG - 1
+    BEGIN
+        SET @SOGHE = 1;
+        WHILE @SOGHE <= @TONGSOGHEMOIHANG
+        BEGIN
+            INSERT INTO GHE (PHONGCHIEUID, HANGGHE, SOGHE, LOAIGHEID)
+            VALUES (@PHONGCHIEUID, @HANG, @SOGHE, @LOAIGHETHUONGID);
+
+            SET @SOGHE = @SOGHE + 1;
+        END
+        SET @HANG = CHAR(ASCII(@HANG) + 1);
+    END
+END;
+GO
+-- 5. PROCEDURE CHO PHIM / THELOAI /THANH TOÁN
+CREATE PROC SP_THEMPHIMMOI
+    @TENPHIM NVARCHAR(255),
+    @DAODIEN NVARCHAR(255),
+    @THELOAIID INT,
+    @THOILUONGPHUT INT,
+    @NGAYCONGCHIEU DATE,
+	@PHANLOAI VARCHAR(10) = 'P'
+AS
+BEGIN
+    BEGIN TRY
+        -- KIỂM TRA THỂ LOẠI
+        IF NOT EXISTS (SELECT 1 FROM THELOAI WHERE THELOAIID = @THELOAIID)
+        BEGIN
+            RAISERROR(N'MÃ THỂ LOẠI %D KHÔNG TỒN TẠI.', 16, 1, @THELOAIID);
+            RETURN 1;  -- MÃ LỖI 1
+        END
+
+        -- KIỂM TRA TRÙNG PHIMID
+        IF EXISTS (SELECT 1 FROM PHIM WHERE TENPHIM = @TENPHIM )
+        BEGIN
+             PRINT N'CẢNH BÁO: PHIM NÀY CÓ THỂ ĐÃ TỒN TẠI.';
+             RETURN 2;
+        END
+        -- CHÈN DỮ LIỆU
+        INSERT INTO PHIM (TENPHIM, DAODIEN, THELOAIID, THOILUONGPHUT, NGAYCONGCHIEU, PHANLOAI)
+        VALUES ( @TENPHIM, @DAODIEN, @THELOAIID, @THOILUONGPHUT, @NGAYCONGCHIEU, @PHANLOAI);
+
+        PRINT N'THÊM PHIM MỚI THÀNH CÔNG.';
+        RETURN 0; -- THÀNH CÔNG
+    END TRY
+    BEGIN CATCH
+        -- LỖI HỆ THỐNG SQL
+        DECLARE @ERRMSG NVARCHAR(4000) = ERROR_MESSAGE();
+        RAISERROR(@ERRMSG, 16, 1);
+        RETURN 99; -- LỖI HỆ THỐNG
+    END CATCH
+END
+GO
+-- 6. PROCEDURES CHO DATVE / SUATCHIEU
+CREATE OR ALTER PROCEDURE SP_DATVE_MOI (
+    @KHACHHANGID INT,
+    @SUATCHIEUID INT,
+    @TONGTIEN DECIMAL(18,2)
+)
+AS
+BEGIN
+    BEGIN TRANSACTION;
+
+    -- 1. KIỂM TRA SỰ TỒN TẠI (Theo yêu cầu mới thêm)
+    -- Kiểm tra Suất chiếu
+    IF NOT EXISTS (SELECT 1 FROM SUATCHIEU WHERE SUATCHIEUID = @SUATCHIEUID)
+    BEGIN
+        PRINT N'LỖI: SUẤT CHIẾU KHÔNG TỒN TẠI.';
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END
+    -- Kiểm tra Khách hàng
+    IF NOT EXISTS (SELECT 1 FROM KHACHHANG WHERE KHACHHANGID = @KHACHHANGID)
+    BEGIN
+        PRINT N'LỖI: KHÁCH HÀNG KHÔNG TỒN TẠI.';
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END
+    -- KIỂM TRA GHẾ ĐÃ ĐƯỢC ĐẶT CHƯA
+	IF EXISTS (
+    SELECT 1 FROM Ve V
+    JOIN DatVe DV ON V.DatVeID = DV.DatVeID
+    WHERE DV.SuatChieuID = @SuatChieuID
+    AND V.GheID IN (SELECT GheID FROM Ve WHERE DatVeID IN 
+                    (SELECT DatVeID FROM DatVe WHERE SuatChieuID = @SuatChieuID))
+	)
+	BEGIN
+		RAISERROR(N'Có ghế đã được đặt.', 16, 1);
+		ROLLBACK;
+		RETURN;
+	END
+    -- 2. Lấy thông tin ngày sinh và phân loại phim
+    DECLARE @NgaySinh DATE, @PhanLoai VARCHAR(10);
+    
+    SELECT @NgaySinh = NgaySinh FROM KHACHHANG WHERE KHACHHANGID = @KHACHHANGID;
+    
+    SELECT @PhanLoai = P.PhanLoai 
+    FROM SUATCHIEU S 
+    JOIN PHIM P ON S.PhimID = P.PhimID 
+    WHERE S.SuatChieuID = @SUATCHIEUID;
+
+    -- 3. Kiểm tra dữ liệu Ngày Sinh
+    IF @NgaySinh IS NULL
+    BEGIN
+        RAISERROR(N'Khách hàng chưa cập nhật ngày sinh.', 16, 1);
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END
+
+    -- 4. Quy đổi nhãn phim ra tuổi yêu cầu
+    DECLARE @TuoiYeuCau INT = 0;
+    SET @TuoiYeuCau = CASE 
+                        WHEN @PhanLoai = 'R18' THEN 18
+                        WHEN @PhanLoai = 'R16' THEN 16
+                        WHEN @PhanLoai = 'R13' THEN 13
+                        WHEN @PhanLoai = 'R21' THEN 21
+                        ELSE 0 END;
+
+    -- 5. So sánh tuổi (Logic: Ngày sinh + Tuổi yêu cầu > Ngày hiện tại -> Chưa đến sinh nhật tuổi đó)
+    IF DATEADD(YEAR, @TuoiYeuCau, @NgaySinh) > GETDATE()
+    BEGIN
+        DECLARE @Msg NVARCHAR(200) = N'Khách hàng không đủ tuổi xem phim này (Yêu cầu ' + @PhanLoai + N').';
+        RAISERROR(@Msg, 16, 1);
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END
+
+    -- 6. Nếu đủ tuổi -> Tiến hành đặt vé
+    INSERT INTO DATVE (KHACHHANGID, SUATCHIEUID, THOIGIANDAT, TONGTIEN, TRANGTHAI)
+    VALUES (@KHACHHANGID, @SUATCHIEUID, GETDATE(), @TONGTIEN, N'CHỜ THANH TOÁN');
+    
+    COMMIT TRANSACTION;
+    PRINT N'ĐẶT VÉ THÀNH CÔNG.';
+END;
+GO
+-- 7. PROCEDURES CHO CHINHANH / NHANVIEN (thêm, xóa, sửa)
+-----------------NHAN VIEN-----------------------------
+CREATE PROCEDURE SP_THEMNHANVIEN
+    @TENNV NVARCHAR(255),
+    @CHUCVU NVARCHAR(50),
+    @CHINHANHID INT,
+    @USERNAME VARCHAR(100),
+    @PASSWORDHASH VARCHAR(255),
+    @DIENTHOAI VARCHAR(20)
+AS
+BEGIN
+    -- KIỂM TRA CHI NHÁNH TỒN TẠI
+    IF NOT EXISTS (SELECT 1 FROM CHINHANH WHERE CHINHANHID = @CHINHANHID)
+    BEGIN
+        RAISERROR(N'LỖI: CHI NHÁNH KHÔNG TỒN TẠI! THÊM NHÂN VIÊN THẤT BẠI.', 16, 1);
+        RETURN;
+    END
+    -- KIỂM TRA USERNAME TRÙNG LẶP (DỰA TRÊN UQ_NHANVIEN_USERNAME)
+    IF EXISTS (SELECT 1 FROM NHANVIEN WHERE USERNAME = @USERNAME)
+    BEGIN
+        RAISERROR(N'LỖI: TÊN ĐĂNG NHẬP (USERNAME) ĐÃ TỒN TẠI.', 16, 1);
+        RETURN;
+    END
+    INSERT INTO NHANVIEN (TENNHANVIEN, CHUCVU, CHINHANHID, USERNAME, PASSWORDHASH, DIENTHOAI)
+    VALUES (@TENNV, @CHUCVU, @CHINHANHID, @USERNAME, @PASSWORDHASH, @DIENTHOAI);
+    PRINT N'THÊM NHÂN VIÊN "' + @TENNV + N'" THÀNH CÔNG.';
+END;
+GO
+
+CREATE PROCEDURE SP_CAPNHATNHANVIEN
+    @NHANVIENID INT,
+    @TENNV NVARCHAR(255) = NULL,
+    @CHUCVU NVARCHAR(50) = NULL,
+    @CHINHANHID INT = NULL,
+    @USERNAME VARCHAR(100) = NULL,
+    @DIENTHOAI VARCHAR(20) = NULL
+AS
+BEGIN
+    -- KIỂM TRA NHÂN VIÊN TỒN TẠI
+    IF NOT EXISTS (SELECT 1 FROM NHANVIEN WHERE NHANVIENID = @NHANVIENID)
+    BEGIN
+        RAISERROR(N'LỖI: MÃ NHÂN VIÊN %D KHÔNG TỒN TẠI.', 16, 1, @NHANVIENID);
+        RETURN;
+    END
+    -- KIỂM TRA CHI NHÁNH TỒN TẠI (NẾU CÓ CẬP NHẬT CHINHANHID)
+    IF @CHINHANHID IS NOT NULL AND NOT EXISTS (SELECT 1 FROM CHINHANH WHERE CHINHANHID = @CHINHANHID)
+    BEGIN
+        RAISERROR(N'LỖI: MÃ CHI NHÁNH %D KHÔNG TỒN TẠI.', 16, 1, @CHINHANHID);
+        RETURN;
+    END
+    -- KIỂM TRA USERNAME TRÙNG LẶP (NGOẠI TRỪ CHÍNH NHÂN VIÊN ĐANG SỬA)
+    IF @USERNAME IS NOT NULL AND EXISTS (SELECT 1 FROM NHANVIEN WHERE USERNAME = @USERNAME AND NHANVIENID <> @NHANVIENID)
+    BEGIN
+        RAISERROR(N'LỖI: TÊN ĐĂNG NHẬP (USERNAME) ĐÃ BỊ NGƯỜI KHÁC SỬ DỤNG.', 16, 1);
+        RETURN;
+    END
+    -- CẬP NHẬT
+    UPDATE NHANVIEN
+    SET 
+        TENNHANVIEN = ISNULL(@TENNV, TENNHANVIEN),
+        CHUCVU = ISNULL(@CHUCVU, CHUCVU),
+        CHINHANHID = ISNULL(@CHINHANHID, CHINHANHID),
+        USERNAME = ISNULL(@USERNAME, USERNAME),
+        DIENTHOAI = ISNULL(@DIENTHOAI, DIENTHOAI)
+    WHERE NHANVIENID = @NHANVIENID;
+    PRINT N'CẬP NHẬT THÔNG TIN NHÂN VIÊN ID = ' + CAST(@NHANVIENID AS VARCHAR) + N' THÀNH CÔNG.';
+END;
+GO
+CREATE PROCEDURE SP_XOANHANVIEN
+    @NHANVIENID INT
+AS
+BEGIN
+    -- KIỂM TRA NHÂN VIÊN TỒN TẠI
+    IF NOT EXISTS (SELECT 1 FROM NHANVIEN WHERE NHANVIENID = @NHANVIENID)
+    BEGIN
+        RAISERROR(N'LỖI: MÃ NHÂN VIÊN %D KHÔNG TỒN TẠI.', 16, 1, @NHANVIENID);
+        RETURN;
+    END
+    -- XÓA NHÂN VIÊN
+    DELETE FROM NHANVIEN
+    WHERE NHANVIENID = @NHANVIENID;
+    PRINT N'ĐÃ XÓA NHÂN VIÊN CÓ ID = ' + CAST(@NHANVIENID AS VARCHAR) + N'.';
+END;
+GO
+----------------------------------------CHI NHÁNH------------------------------------------
+CREATE PROCEDURE SP_THEMCHINHANH
+    @TENCHINHANH NVARCHAR(255),
+    @DIACHI NVARCHAR(255),
+    @DIENTHOAI VARCHAR(20),
+    @EMAIL VARCHAR(255) = NULL,
+    @HOTLINE VARCHAR(20) = NULL
+AS
+BEGIN
+    -- KIỂM TRA TÊN CHI NHÁNH TRÙNG LẶP (VÌ TRÊN BẢNG K RÀNG BUỘC UNIQUE CHO TENCHINHANH)
+    IF EXISTS (SELECT 1 FROM CHINHANH WHERE TENCHINHANH = @TENCHINHANH)
+    BEGIN
+        RAISERROR(N'LỖI: TÊN CHI NHÁNH "%S" ĐÃ TỒN TẠI.', 16, 1, @TENCHINHANH);
+        RETURN;
+    END
+    -- THÊM CHI NHÁNH 
+    INSERT INTO CHINHANH (TENCHINHANH, DIACHI, DIENTHOAI, EMAIL, HOTLINE)
+    VALUES (@TENCHINHANH, @DIACHI, @DIENTHOAI, @EMAIL, @HOTLINE);
+    PRINT N'THÊM CHI NHÁNH "' + @TENCHINHANH + N'" THÀNH CÔNG.';
+END;
+GO
+
+CREATE PROCEDURE SP_CAPNHATCHINHANH
+    @CHINHANHID INT,
+    @TENCHINHANH NVARCHAR(255) = NULL,
+    @DIACHI NVARCHAR(255) = NULL,
+    @DIENTHOAI VARCHAR(20) = NULL,
+    @EMAIL VARCHAR(255) = NULL,
+    @HOTLINE VARCHAR(20) = NULL
+AS
+BEGIN
+    -- KIỂM TRA CHI NHÁNH TỒN TẠI
+    IF NOT EXISTS (SELECT 1 FROM CHINHANH WHERE CHINHANHID = @CHINHANHID)
+    BEGIN
+        RAISERROR(N'LỖI: MÃ CHI NHÁNH %D KHÔNG TỒN TẠI.', 16, 1, @CHINHANHID);
+        RETURN;
+    END
+
+    -- KIỂM TRA TÊN CHI NHÁNH TRÙNG LẶP (NẾU CÓ CẬP NHẬT TÊN)
+    IF @TENCHINHANH IS NOT NULL AND EXISTS (SELECT 1 FROM CHINHANH WHERE TENCHINHANH = @TENCHINHANH AND CHINHANHID <> @CHINHANHID)
+    BEGIN
+        RAISERROR(N'LỖI: TÊN CHI NHÁNH "%S" ĐÃ TỒN TẠI.', 16, 1, @TENCHINHANH);
+        RETURN;
+    END
+    -- CẬP NHẬT
+    UPDATE CHINHANH
+    SET 
+        TENCHINHANH = ISNULL(@TENCHINHANH, TENCHINHANH),
+        DIACHI = ISNULL(@DIACHI, DIACHI),
+        DIENTHOAI = ISNULL(@DIENTHOAI, DIENTHOAI),
+        EMAIL = ISNULL(@EMAIL, EMAIL),
+        HOTLINE = ISNULL(@HOTLINE, HOTLINE)
+    WHERE CHINHANHID = @CHINHANHID;
+    PRINT N'CẬP NHẬT THÔNG TIN CHI NHÁNH ID = ' + CAST(@CHINHANHID AS VARCHAR) + N' THÀNH CÔNG.';
+END;
+GO
+------------------------------------------------------------
+--  FUNCTIONS
+------------------------------------------------------------
+ -- 1. FUNCTION CHO PHONGCHIEU
+CREATE FUNCTION FN_KIEMTRASUCCHUALONNHAT ()
+RETURNS NVARCHAR(100)
+AS
+BEGIN
+    DECLARE @TENPHONG NVARCHAR(100);
+    SELECT TOP 1 @TENPHONG = TENPHONG FROM PHONGCHIEU ORDER BY SUCCHUA DESC;
+    RETURN @TENPHONG;
+END;
+GO
+
+CREATE FUNCTION FN_TINHTONGSUCCHUACHINHANH (@CHINHANHID INT)
+RETURNS INT
+AS
+BEGIN
+    DECLARE @TONG INT;
+    SELECT @TONG = SUM(SUCCHUA) FROM PHONGCHIEU WHERE CHINHANHID = @CHINHANHID;
+    RETURN ISNULL(@TONG, 0);
+END;
+GO
+-- 2. FUNCTION CHO KHACHHANG
+CREATE FUNCTION FN_LAYTONGTIENDONHANG (@DATVEID INT)
+RETURNS MONEY
+AS
+BEGIN
+    DECLARE @TONG MONEY;
+    SELECT @TONG = ISNULL(TONGTIEN, 0) 
+    FROM DATVE 
+    WHERE DATVEID = @DATVEID;
+    RETURN @TONG;
+END;
+GO
+-- 3. FUNCTION CHO GHE / LOẠI GHẾ
+CREATE OR ALTER FUNCTION FN_TONGPHUPHIGHETHEOPHONG 
+(
+    @PHONGCHIEUID INT,
+    @TUNGAY DATETIME,
+    @DENNGAY DATETIME
+) 
+RETURNS DECIMAL(18,2) 
+AS
+BEGIN
+    DECLARE @TONG DECIMAL(18,2);
+
+    SELECT @TONG = SUM(LG.GIATIENPHUTRO)
+    FROM SUATCHIEU SC
+    JOIN DATVE DV ON SC.SUATCHIEUID = DV.SUATCHIEUID
+    JOIN VE V ON DV.DATVEID = V.DATVEID
+    JOIN GHE G ON V.GHEID = G.GHEID
+    JOIN LOAIGHE LG ON G.LOAIGHEID = LG.LOAIGHEID
+    WHERE SC.PHONGCHIEUID = @PHONGCHIEUID
+      AND SC.THOIGIANCHIEU >= @TUNGAY
+      AND SC.THOIGIANCHIEU <= @DENNGAY;
+
+    RETURN ISNULL(@TONG, 0);
+END;
+GO
+-- 4. FUNCTION THỂ LOẠI
+CREATE FUNCTION FN_LAYTENTHELOAI (@THELOAIID INT)
+RETURNS NVARCHAR(50)
+AS
+BEGIN
+    DECLARE @TEN NVARCHAR(50);
+    SELECT @TEN = TENTHELOAI FROM THELOAI WHERE THELOAIID = @THELOAIID;
+    RETURN @TEN;
+END;
+GO
+--5. FUNCTION XUẤT CHIẾU / ĐẶT VÉ
+CREATE OR ALTER FUNCTION FN_KIEMTRATRUNGLICHCHIEU (
+    @PHONGCHIEUID INT,
+    @TGBATDAU DATETIME,
+    @TGKETTHUC DATETIME
+)
+RETURNS BIT
+AS
+BEGIN
+    DECLARE @ISCONFLICT BIT = 0;
+
+    IF EXISTS (
+        SELECT 1
+        FROM SUATCHIEU SC
+        JOIN PHIM P ON SC.PHIMID = P.PHIMID
+        WHERE SC.PHONGCHIEUID = @PHONGCHIEUID
+        AND @TGBATDAU < DATEADD(MINUTE, P.THOILUONGPHUT, SC.THOIGIANCHIEU)
+        AND @TGKETTHUC > SC.THOIGIANCHIEU
+    )
+        SET @ISCONFLICT = 1;
+
+    RETURN @ISCONFLICT;
+END;
+GO
+--6. FUNCTION NHANVIEN
+CREATE FUNCTION UF_DEMNHANVIEN (@CHINHANHID INT)
+RETURNS INT
+AS
+BEGIN
+	DECLARE @SOLUONG INT
+
+	SELECT @SOLUONG = COUNT(*)
+	FROM NHANVIEN 
+	WHERE CHINHANHID = @CHINHANHID
+	
+	RETURN @SOLUONG;
+END;
+GO
+
+------------------------------------------------------------
+-- CURSOR  
+------------------------------------------------------------
+-- 1. CURSOR CHO BẢNG VE
+CREATE PROCEDURE HIENTHITHONGTINVE
+AS
+BEGIN
+    DECLARE @VEID INT, @DATVEID INT, @GIATIEN MONEY;
+
+    DECLARE VECURSOR CURSOR FOR
+    SELECT VEID, DATVEID, GIATIEN FROM VE;
+
+    OPEN VECURSOR;
+    FETCH NEXT FROM VECURSOR INTO @VEID, @DATVEID, @GIATIEN;
+
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        PRINT 'VEID: ' + CAST(@VEID AS VARCHAR)
+            + ', DATVEID: ' + CAST(@DATVEID AS VARCHAR)
+            + ', GIATIEN: ' + CAST(@GIATIEN AS VARCHAR);
+
+        FETCH NEXT FROM VECURSOR INTO @VEID, @DATVEID, @GIATIEN;
+    END
+
+    CLOSE VECURSOR;
+    DEALLOCATE VECURSOR;
+END;
+GO
+
+CREATE PROCEDURE CAPNHATGIAVE_CURSOR
+AS
+BEGIN
+    DECLARE @VEID INT, @GIATIEN MONEY;
+
+    DECLARE UPDATECURSOR CURSOR FOR
+    SELECT VEID, GIATIEN FROM VE WHERE GIATIEN < 50000 FOR UPDATE OF GIATIEN;
+
+    OPEN UPDATECURSOR;
+    FETCH NEXT FROM UPDATECURSOR INTO @VEID, @GIATIEN;
+
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        UPDATE VE
+        SET GIATIEN = @GIATIEN * 1.10
+        WHERE CURRENT OF UPDATECURSOR;
+
+        FETCH NEXT FROM UPDATECURSOR INTO @VEID, @GIATIEN;
+    END
+
+    CLOSE UPDATECURSOR;
+    DEALLOCATE UPDATECURSOR;
+END;
+GO
+-- 2. CURSOR CHO PHONGCHIEU
+CREATE PROCEDURE DANHSACHPHONG_MANHINHDACBIET
+AS
+BEGIN
+    DECLARE @TENPHONG NVARCHAR(100), @LOAIMANHINH NVARCHAR(50);
+
+    DECLARE SPECIALROOMCURSOR CURSOR FOR
+    SELECT TENPHONG, LOAIMANHINH
+    FROM PHONGCHIEU
+    WHERE LOAIMANHINH IN ('IMAX', 'VIP');
+
+    OPEN SPECIALROOMCURSOR;
+    FETCH NEXT FROM SPECIALROOMCURSOR INTO @TENPHONG, @LOAIMANHINH;
+
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        PRINT 'PHONG: ' + @TENPHONG + ', LOAI MAN HINH: ' + @LOAIMANHINH;
+        FETCH NEXT FROM SPECIALROOMCURSOR INTO @TENPHONG, @LOAIMANHINH;
+    END
+
+    CLOSE SPECIALROOMCURSOR;
+    DEALLOCATE SPECIALROOMCURSOR;
+END;
+GO
+
+CREATE PROCEDURE GIAMSUCCHUA_CURSOR
+AS
+BEGIN
+    DECLARE @PHONGCHIEUID INT, @SUCCHUA INT;
+
+    DECLARE CAPACITYCURSOR CURSOR FOR
+    SELECT PHONGCHIEUID, SUCCHUA FROM PHONGCHIEU FOR UPDATE OF SUCCHUA;
+
+    OPEN CAPACITYCURSOR;
+    FETCH NEXT FROM CAPACITYCURSOR INTO @PHONGCHIEUID, @SUCCHUA;
+
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        UPDATE PHONGCHIEU
+        SET SUCCHUA = CASE WHEN @SUCCHUA - 5 > 0 THEN @SUCCHUA - 5 ELSE 1 END
+        WHERE CURRENT OF CAPACITYCURSOR;
+
+        FETCH NEXT FROM CAPACITYCURSOR INTO @PHONGCHIEUID, @SUCCHUA;
+    END
+
+    CLOSE CAPACITYCURSOR;
+    DEALLOCATE CAPACITYCURSOR;
+END;
+GO
+-- 3. CURSOR CHO KHACHHANG
+CREATE PROCEDURE DANHSACHKHACHHANG_PREFIX
+AS
+BEGIN
+    DECLARE @TENKHACHHANG NVARCHAR(255), @EMAIL NVARCHAR(255);
+
+    DECLARE CUSTOMERCURSOR CURSOR FOR
+    SELECT TENKHACHHANG, EMAIL
+    FROM KHACHHANG
+    WHERE TENKHACHHANG LIKE N'NGUYỄN%';
+
+    OPEN CUSTOMERCURSOR;
+    FETCH NEXT FROM CUSTOMERCURSOR INTO @TENKHACHHANG, @EMAIL;
+
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        PRINT 'KHACH HANG: ' + @TENKHACHHANG + ', EMAIL: ' + @EMAIL;
+        FETCH NEXT FROM CUSTOMERCURSOR INTO @TENKHACHHANG, @EMAIL;
+    END
+
+    CLOSE CUSTOMERCURSOR;
+    DEALLOCATE CUSTOMERCURSOR;
+END;
+GO
+-- 4. CURSOR CHO GHE/LOAIGHE
+CREATE PROCEDURE SP_CHUYENLOAIGHECUOIPHONG (
+    @PHONGCHIEUID INT,
+    @HANGBATDAU CHAR(1),
+    @LOAIGHEVIPID INT
+)
+AS
+BEGIN
+    DECLARE @GHEID INT;
+    DECLARE UPDATEGHECURSOR CURSOR FOR
+    SELECT GHEID FROM GHE
+    WHERE PHONGCHIEUID = @PHONGCHIEUID
+      AND HANGGHE >= @HANGBATDAU;
+
+    OPEN UPDATEGHECURSOR;
+    FETCH NEXT FROM UPDATEGHECURSOR INTO @GHEID;
+
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        UPDATE GHE
+        SET LOAIGHEID = @LOAIGHEVIPID
+        WHERE GHEID = @GHEID;
+
+        FETCH NEXT FROM UPDATEGHECURSOR INTO @GHEID;
+    END
+
+    CLOSE UPDATEGHECURSOR;
+    DEALLOCATE UPDATEGHECURSOR;
+END;
+GO
+-- 5. CURSOR CHO PHIM / THELOAI
+DECLARE @TENPHIM NVARCHAR(255)
+DECLARE @TENTHELOAI NVARCHAR(50)
+-- 1. KHAI BÁO CURSOR
+DECLARE CUR_DANHSACHPHIM CURSOR
+FOR
+    SELECT P.TENPHIM, TL.TENTHELOAI
+    FROM PHIM AS P
+    JOIN THELOAI AS TL ON P.THELOAIID = TL.THELOAIID
+    WHERE TL.TENTHELOAI = N'HÀNH ĐỘNG'
+-- 2. MỞ CURSOR
+OPEN CUR_DANHSACHPHIM
+-- 3. LẤY DÒNG ĐẦU TIÊN
+FETCH NEXT FROM CUR_DANHSACHPHIM INTO @TENPHIM, @TENTHELOAI
+-- 4. DUYỆT QUA CÁC DÒNG
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    -- IN THÔNG TIN
+    PRINT N'PHIM: ' + @TENPHIM + N' - THỂ LOẠI: ' + @TENTHELOAI
+    
+    -- LẤY DÒNG TIẾP THEO
+    FETCH NEXT FROM CUR_DANHSACHPHIM INTO @TENPHIM, @TENTHELOAI
+END
+CLOSE CUR_DANHSACHPHIM
+DEALLOCATE CUR_DANHSACHPHIM
+GO
+-- 6. CURSOR CHO DATVE / SUATCHIEU
+CREATE OR ALTER PROCEDURE SP_GUITHONGBAOHUYVE
+AS
+BEGIN
+    DECLARE @DATVEID INT, @EMAIL NVARCHAR(255), @TENKH NVARCHAR(255);
+
+    DECLARE HUYVECURSOR CURSOR FOR
+    SELECT DV.DATVEID, KH.EMAIL, KH.TENKHACHHANG
+    FROM DATVE DV
+    JOIN KHACHHANG KH ON DV.KHACHHANGID = KH.KHACHHANGID
+    WHERE DV.TRANGTHAI = N'ĐÃ HỦY';
+
+    OPEN HUYVECURSOR;
+    FETCH NEXT FROM HUYVECURSOR INTO @DATVEID, @EMAIL, @TENKH;
+
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        PRINT N'GỬI THÔNG BÁO HỦY VÉ ĐẾN ' + @TENKH + ' (EMAIL: ' + @EMAIL + ')';
+        FETCH NEXT FROM HUYVECURSOR INTO @DATVEID, @EMAIL, @TENKH;
+    END
+
+    CLOSE HUYVECURSOR;
+    DEALLOCATE HUYVECURSOR;
+END;
+GO
+-- 7. CURSOR CHO CHINHANH / NHANVIEN
+----IN RA DANH SÁCH CHI NHÁNH VÀ TỔNG NHÂN VIÊN CỦA TỪNG CHI NHÁNH.
+DECLARE @TENCN NVARCHAR(255), @ID INT, @TONG INT
+DECLARE DSCHINHANH CURSOR FOR 
+SELECT CHINHANHID,TENCHINHANH FROM CHINHANH
+OPEN DSCHINHANH;
+FETCH NEXT FROM DSCHINHANH INTO @ID,@TENCN
+WHILE @@FETCH_STATUS = 0
+BEGIN
+	SET @TONG=DBO.UF_DEMNHANVIEN(@ID)
+	PRINT (N'CHI NHÁNH '+@TENCN +N' CÓ: '+CAST(@TONG AS NVARCHAR)+ N' NHÂN VIÊN.')
+	FETCH NEXT FROM DSCHINHANH INTO @ID,@TENCN;
+END;
+CLOSE DSCHINHANH;
+DEALLOCATE DSCHINHANH;
+GO
+
+------------------------------------------------------------
+--  TRIGGERS
+------------------------------------------------------------
+-- 1. TRIGGERS CHO VE
+CREATE TRIGGER CAPNHATGIAVE_CHECK
+ON VE
+INSTEAD OF INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    -- 1. KIỂM TRA GIÁ TIỀN HỢP LỆ
+    IF EXISTS (SELECT 1 FROM INSERTED WHERE GIATIEN < 0)
+    BEGIN
+        RAISERROR('GIATIEN KHONG DUOC AM.', 16, 1);
+        RETURN;  -- KHÔNG CẦN ROLLBACK
+    END
+
+    -- 2. UPDATE NẾU CÓ DELETED (UPDATE)
+    IF EXISTS (SELECT 1 FROM DELETED)
+    BEGIN
+        UPDATE V
+        SET V.DATVEID = I.DATVEID,
+            V.GHEID = I.GHEID,
+            V.GIATIEN = I.GIATIEN
+        FROM VE V
+        JOIN INSERTED I ON V.VEID = I.VEID;
+    END
+    ELSE -- INSERT
+    BEGIN
+        INSERT INTO VE (DATVEID, GHEID, GIATIEN)
+        SELECT DATVEID, GHEID, GIATIEN
+        FROM INSERTED;
+    END
+END;
+GO
+
+CREATE TRIGGER LOGXOAVE
+ON VE
+AFTER DELETE
+AS
+BEGIN
+    INSERT INTO VELOG (VEID_DELETED, GIATIEN, NGAYXOA)
+    SELECT VEID, GIATIEN, GETDATE()
+    FROM DELETED;
+END;
+GO
+
+/* TRIGGER CẬP NHẬT TỔNG TIỀN DATVE KHI THÊM/SỬA/XÓA VÉ */
+CREATE TRIGGER TR_VE_CAPNHATTONGTIEN
+ON VE
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    ;WITH AFFECTED AS (
+        SELECT DATVEID FROM INSERTED WHERE DATVEID IS NOT NULL
+        UNION
+        SELECT DATVEID FROM DELETED WHERE DATVEID IS NOT NULL
+    )
+    SELECT DISTINCT DATVEID INTO #TEMP FROM AFFECTED;
+
+    DECLARE @DATVEID INT;
+
+    WHILE EXISTS (SELECT 1 FROM #TEMP)
+    BEGIN
+        SELECT TOP 1 @DATVEID = DATVEID FROM #TEMP;
+
+        EXEC SP_CAPNHATTONGTIEN_DATVE @DATVEID;
+
+        DELETE FROM #TEMP WHERE DATVEID = @DATVEID;
+    END
+END;
+GO
+-- 2. TRIGGERS CHO PHONGCHIEU
+CREATE TRIGGER CAPNHATTENPHONG_UPPER
+ON PHONGCHIEU
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    UPDATE P
+    SET P.TENPHONG = UPPER(I.TENPHONG)
+    FROM PHONGCHIEU P
+    INNER JOIN INSERTED I ON P.PHONGCHIEUID = I.PHONGCHIEUID
+    WHERE P.TENPHONG <> UPPER(I.TENPHONG);
+END;
+GO
+-- 3. TRIGGERS CHO KHACHHANG
+CREATE TRIGGER KIEMTRAEMAILHOPLE  
+ON KHACHHANG
+INSTEAD OF INSERT, UPDATE
+AS
+BEGIN
+    IF EXISTS (SELECT 1 FROM INSERTED WHERE EMAIL NOT LIKE '%_@_%._%')
+    BEGIN
+        RAISERROR('EMAIL KHONG DUNG DINH DANG (PHAI CO @ VÀ DAU CHẤM).', 16, 1);
+        RETURN;
+    END
+
+    IF EXISTS (SELECT 1 FROM DELETED)
+    BEGIN
+        UPDATE K
+        SET K.TENKHACHHANG = I.TENKHACHHANG,
+            K.EMAIL = I.EMAIL,
+            K.DIENTHOAI = I.DIENTHOAI
+        FROM KHACHHANG K 
+        JOIN INSERTED I ON K.KHACHHANGID = I.KHACHHANGID;
+    END
+    ELSE
+    BEGIN
+        INSERT INTO KHACHHANG (TENKHACHHANG, EMAIL, DIENTHOAI, NGAYSINH)
+        SELECT TENKHACHHANG, EMAIL, DIENTHOAI, NGAYSINH
+        FROM INSERTED;
+    END
+END;
+GO
+CREATE TRIGGER GHILOGCAPNHATDIENTHOAI
+ON KHACHHANG
+AFTER UPDATE
+AS
+BEGIN
+    IF UPDATE(DIENTHOAI)
+    BEGIN
+        INSERT INTO KHACHHANGLOG (KHACHHANGID, DIENTHOAICU, DIENTHOAIMOI, NGAYCAPNHAT)
+        SELECT D.KHACHHANGID, D.DIENTHOAI, I.DIENTHOAI, GETDATE()
+        FROM DELETED D
+        JOIN INSERTED I ON D.KHACHHANGID = I.KHACHHANGID
+        WHERE D.DIENTHOAI <> I.DIENTHOAI;
+    END
+END;
+GO
+-- 4. TRIGGER CHO GHE / LOẠI GHẾ
+CREATE TRIGGER TR_GHE_TENGHEDUYNHAT
+ON GHE
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM INSERTED I
+        JOIN GHE G 
+          ON I.PHONGCHIEUID = G.PHONGCHIEUID
+         AND I.HANGGHE = G.HANGGHE
+         AND I.SOGHE = G.SOGHE
+         AND I.GHEID <> G.GHEID
+    )
+    BEGIN
+        RAISERROR(N'GHẾ ĐÃ TỒN TẠI TRONG PHÒNG.', 16, 1);
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END
+END;
+GO
+-- 5. TRIGGER CHO THELOAI/PHIM/THANHTOAN
+CREATE TRIGGER TRG_NGANXOATHELOAI
+ON THELOAI
+INSTEAD OF DELETE
+AS
+BEGIN
+    -- KIỂM TRA CÓ THỂ LOẠI NÀO ĐANG ĐƯỢC DÙNG BỞI BẢNG PHIM HAY KHÔNG
+    IF EXISTS (
+        SELECT 1 
+        FROM PHIM P
+        JOIN DELETED D ON P.THELOAIID = D.THELOAIID
+    )
+    BEGIN
+        RAISERROR (N'KHÔNG THỂ XÓA VÌ VẪN CÒN PHIM THAM CHIẾU ĐẾN THỂ LOẠI NÀY.', 16, 1);
+        RETURN;
+    END
+
+    -- NẾU KHÔNG BỊ THAM CHIẾU → CHO XÓA TOÀN BỘ CÁC DÒNG TRONG DELETED
+    DELETE FROM THELOAI
+    WHERE THELOAIID IN (SELECT THELOAIID FROM DELETED);
+END
+GO
+--RÀNG BUỘC THANH TOÁN (HỢP LỆ – KHÔNG TRÙNG – KHÔNG SAI TIỀN) 
+CREATE TRIGGER TR_THANHTOAN_HOPLE
+ON THANHTOAN
+INSTEAD OF INSERT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    -----------1. KIỂM TRA CÁC LỖI HỢP LỆ------------
+    -- 1.1 ĐƠN ĐẶT VÉ KHÔNG TỒN TẠI
+    IF EXISTS (
+        SELECT 1
+        FROM INSERTED I
+        WHERE NOT EXISTS (SELECT 1 FROM DATVE D WHERE D.DATVEID = I.DATVEID)
+    )
+    BEGIN
+        ;THROW 50001, N'CÓ ĐƠN ĐẶT VÉ KHÔNG TỒN TẠI.', 1;
+    END;
+    -- 1.2 ĐƠN ĐÃ HỦY
+    IF EXISTS (
+        SELECT 1
+        FROM INSERTED I
+        JOIN DATVE D ON D.DATVEID = I.DATVEID
+        WHERE D.TRANGTHAI = N'ĐÃ HỦY'
+    )
+    BEGIN
+        ;THROW 50002, N'CÓ ĐƠN ĐÃ BỊ HỦY. KHÔNG THỂ THANH TOÁN.', 1;
+    END;
+    -- 1.3 SỐ TIỀN THANH TOÁN KHÔNG KHỚP
+    IF EXISTS (
+        SELECT 1
+        FROM INSERTED I
+        JOIN DATVE D ON D.DATVEID = I.DATVEID
+        WHERE I.SOTIEN <> D.TONGTIEN
+    )
+    BEGIN
+        ;THROW 50003, N'SỐ TIỀN THANH TOÁN KHÔNG KHỚP TỔNG TIỀN.', 1;
+    END;
+    -- 1.4 ĐƠN ĐÃ THANH TOÁN RỒI
+    IF EXISTS (
+        SELECT 1
+        FROM INSERTED I
+        JOIN THANHTOAN T ON T.DATVEID = I.DATVEID
+    )
+    BEGIN
+        ;THROW 50004, N'CÓ ĐƠN ĐÃ ĐƯỢC THANH TOÁN RỒI.', 1;
+    END;
+    ------------- 2. THÊM THANH TOÁN (SET-BASED)-----------------
+    INSERT INTO THANHTOAN (DATVEID, SOTIEN, THOIGIANTHANHTOAN)
+    SELECT DATVEID,
+           SOTIEN,
+           ISNULL(THOIGIANTHANHTOAN, GETDATE())
+    FROM INSERTED;
+    ----------------------------3. CẬP NHẬT TRẠNG THÁI ĐƠN VÉ-----------------------------------
+    UPDATE D
+    SET TRANGTHAI = N'ĐÃ THANH TOÁN'
+    FROM DATVE D
+    JOIN INSERTED I ON I.DATVEID = D.DATVEID
+END;
+GO
+
+-- 6. TRIGGER CHO SUẤT CHIẾU / DATVE
+CREATE OR ALTER TRIGGER TR_DATVE_AUTOSETNGAYDAT
+ON DATVE
+AFTER INSERT
+AS
+BEGIN
+    UPDATE DV
+    SET THOIGIANDAT = GETDATE()
+    FROM DATVE DV
+    JOIN INSERTED I ON DV.DATVEID = I.DATVEID;
+END;
+GO
+-- 7. TRIGGER CHO CHINHANH/NHANVIEN
+---- KHI XÓA CHI NHÁNH THÌ TỰ ĐỘNG XÓA NHÂN VIÊN THUỘC CHI NHÁNH ĐÓ
+CREATE OR ALTER TRIGGER TRG_XOACHINHANH
+ON CHINHANH
+INSTEAD OF DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    -- 1. XÓA CÁC BẢNG CẤP "CHÁU CHẮT" (THANHTOAN, VE)
+    -- Xóa ThanhToan của các vé thuộc các suất chiếu trong phòng chiếu thuộc chi nhánh bị xóa
+    DELETE T 
+    FROM THANHTOAN T
+    JOIN DATVE D ON T.DATVEID = D.DATVEID
+    JOIN SUATCHIEU S ON D.SUATCHIEUID = S.SUATCHIEUID
+    JOIN PHONGCHIEU P ON S.PHONGCHIEUID = P.PHONGCHIEUID
+    WHERE P.CHINHANHID IN (SELECT CHINHANHID FROM DELETED);
+
+    -- Xóa Vé (Tương tự ThanhToan)
+    DELETE V
+    FROM VE V
+    JOIN DATVE D ON V.DATVEID = D.DATVEID
+    JOIN SUATCHIEU S ON D.SUATCHIEUID = S.SUATCHIEUID
+    JOIN PHONGCHIEU P ON S.PHONGCHIEUID = P.PHONGCHIEUID
+    WHERE P.CHINHANHID IN (SELECT CHINHANHID FROM DELETED);
+
+    -- 2. XÓA CÁC BẢNG CẤP "CON" CỦA SUATCHIEU/PHONGCHIEU
+    -- Xóa Đặt Vé
+    DELETE D
+    FROM DATVE D
+    JOIN SUATCHIEU S ON D.SUATCHIEUID = S.SUATCHIEUID
+    JOIN PHONGCHIEU P ON S.PHONGCHIEUID = P.PHONGCHIEUID
+    WHERE P.CHINHANHID IN (SELECT CHINHANHID FROM DELETED);
+
+    -- Xóa Suất Chiếu
+    DELETE S
+    FROM SUATCHIEU S
+    JOIN PHONGCHIEU P ON S.PHONGCHIEUID = P.PHONGCHIEUID
+    WHERE P.CHINHANHID IN (SELECT CHINHANHID FROM DELETED);
+
+    -- Xóa Ghế (Ghế thuộc Phòng Chiếu)
+    DELETE G
+    FROM GHE G
+    JOIN PHONGCHIEU P ON G.PHONGCHIEUID = P.PHONGCHIEUID
+    WHERE P.CHINHANHID IN (SELECT CHINHANHID FROM DELETED);
+
+    -- 3. XÓA CÁC BẢNG CẤP "CON TRỰC TIẾP" (PHONGCHIEU, NHANVIEN)
+    DELETE FROM PHONGCHIEU 
+    WHERE CHINHANHID IN (SELECT CHINHANHID FROM DELETED);
+
+    DELETE FROM NHANVIEN 
+    WHERE CHINHANHID IN (SELECT CHINHANHID FROM DELETED);
+
+    -- 4. CUỐI CÙNG XÓA CHI NHÁNH
+    DELETE FROM CHINHANH 
+    WHERE CHINHANHID IN (SELECT CHINHANHID FROM DELETED);
+
+    PRINT N'ĐÃ XÓA CHI NHÁNH VÀ TOÀN BỘ DỮ LIỆU LIÊN QUAN.';
+END;
+GO
+GO
+
+
+
+-- ******************************************************************************************
+-- Lập kế hoạch và thực hiện sao lưu, phục hồi cơ sở dữ liệu
+-- ******************************************************************************************
+alter database rap set recovery full;
+-- 1. Backup FULL -Chủ nhật : 1AM
+BACKUP DATABASE rap
+TO DISK = 'E:\HQT_CSDL\projectRAPHIM\Backup\rapphim_full.bak'
+WITH INIT, DESCRIPTION = 'BackupFull vào chủ nhật'
+GO
+
+-- 2. Backup DIFFERENTIAL - Thứ 2 - Thứ 7 : 12:30PM
+BACKUP DATABASE rap
+TO DISK = 'E:\HQT_CSDL\projectRAPHIM\Backup\rapphim_diff.bak'
+WITH DIFFERENTIAL, DESCRIPTION = 'BackupDifferential'
+GO
+
+-- 3. Backup LOG - Mỗi ngày : 6AM - 12AM - 7PM
+BACKUP LOG rap
+TO DISK = 'E:\HQT_CSDL\projectRAPHIM\Backup\rapphim_log.trn'
+WITH DESCRIPTION = 'RapPhim Log Backup'
+GO
+
+--************************************************************************
+-- Phục hồi cơ sở dữ liệu
+--************************************************************************
+use master;
+go
+-- Chuyển sang SINGLE_USER để RESTORE không bị lỗi
+ALTER DATABASE rap SET SINGLE_USER WITH ROLLBACK IMMEDIATE
+GO
+-- Restore FULL (không RECOVERY vì còn RESTORE tiếp)
+RESTORE DATABASE rap
+FROM DISK = 'E:\HQT_CSDL\projectRAPHIM\Backup\rapphim_full.bak'
+WITH replace, NORECOVERY
+GO
+-- Restore DIFFERENTIAL
+RESTORE DATABASE rap
+FROM DISK = 'E:\HQT_CSDL\projectRAPHIM\Backup\rapphim_diff.bak'
+WITH replace, NORECOVERY
+GO
+-- Restore LOG cuối cùng
+RESTORE LOG rap
+FROM DISK = 'E:\HQT_CSDL\projectRAPHIM\Backup\\rapphim_log.trn'
+WITH RECOVERY
+GO
+
+-- Trả DB về trạng thái MULTI_USER
+ALTER DATABASE rap SET MULTI_USER
+GO
+-- ******************************************************************************************
+--Thiết kế và cài đặt được mô hình phân quyền người dùng
+-- ******************************************************************************************
+go
+-- 1. Tạo login và users
+-- Nhân Viên
+sp_addlogin 'Nhat', '123'
+GO
+sp_adduser 'Nhat', 'Nhat'
+GO
+sp_addlogin 'tk2', '123'
+GO
+sp_adduser 'tk2', 'NV2'
+GO
+sp_addlogin 'tk3', '123'
+GO
+sp_adduser 'tk3', 'NV3'
+GO
+-- Quản lý chi nhánh
+sp_addlogin 'Trang','123'
+go
+sp_adduser 'Trang','Trang'
+go
+sp_addlogin 'An','123'
+go
+sp_adduser 'An','An'
+go
+-- Quản lý Nhân Viên
+sp_addlogin 'Duyên','456'
+go
+sp_adduser 'Duyên' , 'Duyên'
+go
+sp_addlogin 'Long','456'
+go
+sp_adduser 'Long' , 'Long'
+go
+-- 2. Tạo nhóm quyền (Role)
+sp_addrole 'R_NhanVien'
+go
+sp_addrole 'QLCN'
+go
+sp_addrole 'QLNV'
+go
+-- 3. Cấp quyền cho nhóm (Grant Permissions to Role)
+--Nhân viên
+-- Cho phép xem Phim và Thể loại 
+GRANT SELECT 
+ON Phim 
+TO R_NhanVien
+GO
+GRANT SELECT 
+ON TheLoai 
+TO R_NhanVien
+GO
+-- Cho phép Thêm dữ liệu vào bảng ThanhToan (để bán vé)
+GRANT INSERT 
+ON ThanhToan 
+TO R_NhanVien
+GO
+-- Cấp quyền riêng cho cá nhân (NV3 được quyền sửa Phim)
+GRANT UPDATE 
+ON Phim 
+TO NV3
+GO
+-- QLCN
+----Phân quyền
+grant select, insert, update, delete 
+on ChiNhanh
+to  QLCN
+go
+-- QLNV
+grant select, insert, update, delete 
+on NhanVien
+to QLNV
+go
+-- 4. Thêm người dùng vào nhóm quyền
+-- Nhân viên
+sp_addrolemember 'R_NhanVien', 'Nhat'
+GO
+sp_addrolemember 'R_NhanVien', 'NV2'
+GO
+sp_addrolemember 'R_NhanVien', 'NV3'
+GO
+-- QLCN
+sp_addrolemember 'QLCN','Trang'
+go
+sp_addrolemember 'QLCN','An'
+go
+-- QLNV
+sp_addrolemember 'QLNV','Duyên'
+go
+sp_addrolemember 'QLNV','Long'
+go
+/*****************************************************************************
+Vận dụng kỹ thuật giao tác, khóa và đồ thị để giải quyết vấn đề truy xuất đồng
+thời.
+*****************************************************************************/
+-- TRANSACTION A
+BEGIN TRAN;
+SELECT * FROM NhanVien WITH (UPDLOCK, ROWLOCK)
+WHERE NhanVienID = 2;
+
+UPDATE NhanVien
+SET ChucVu = N'Quản lý ca'
+WHERE NhanVienID = 2;
+
+WAITFOR DELAY '00:00:05';
+COMMIT TRAN;
+GO
+-- TRANSACTION B
+SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+BEGIN TRAN;
+
+SELECT * FROM ChiNhanh WITH (HOLDLOCK, ROWLOCK);
+
+WAITFOR DELAY '00:00:05';
+
+COMMIT TRAN;
+GO
+
+/*****************************************************************************/
+
+BEGIN TRANSACTION XuLyThanhToan; -- Bắt đầu giao tác
+BEGIN TRY
+    -- 1. Ghi nhận thanh toán vào bảng ThanhToan
+    INSERT INTO ThanhToan (DatVeID, PhuongThucThanhToan, SoTien, ThoiGianThanhToan)
+    VALUES (101, N'Thẻ tín dụng', 200000, GETDATE());
+
+    -- 2. Giả sử có thao tác cập nhật doanh thu phim (ví dụ minh họa logic nghiệp vụ)
+    -- Nếu lệnh này lỗi, giao tác sẽ nhảy xuống CATCH
+    UPDATE Phim 
+    SET MoTa = N'Đã có thêm vé bán' 
+    WHERE PhimID = 1;
+
+    -- Nếu mọi thứ ổn, xác nhận giao tác
+    COMMIT TRANSACTION XuLyThanhToan; 
+    PRINT N'Giao dịch thành công.';
+END TRY
+BEGIN CATCH
+    -- Nếu có lỗi, hủy bỏ toàn bộ thay đổi
+    ROLLBACK TRANSACTION XuLyThanhToan; -- [cite: 35]
+    PRINT N'Lỗi xảy ra! Đã hoàn tác dữ liệu.';
+END CATCH;
+go
+
+/*****************************************************************************/
+--GIAO TÁC ĐẶT VÉ: Tạo DatVe → Insert Vé → Update số ghế
+CREATE PROCEDURE SP_DatVe_DuHoanChinh
+    @KhachHangID INT,
+    @SuatChieuID INT,
+    @GheID INT,
+    @GiaCoBan MONEY
+AS
+BEGIN
+    BEGIN TRY
+        BEGIN TRAN;
+
+        /* 1. Kiểm tra suất chiếu */
+        IF NOT EXISTS (SELECT 1 FROM SuatChieu WHERE SuatChieuID = @SuatChieuID)
+        BEGIN
+            RAISERROR(N'Suất chiếu không tồn tại.', 16, 1);
+            ROLLBACK;
+            RETURN;
+        END
+
+        /* 2. Kiểm tra ghế còn trống (kiểm tra cụ thể cái ghế @GheID) */
+       IF EXISTS (SELECT 1 FROM Ve V 
+                   JOIN DatVe DV ON V.DatVeID = DV.DatVeID 
+                   WHERE DV.SuatChieuID = @SuatChieuID 
+                   AND V.GheID = @GheID 
+                   AND DV.TrangThai <> N'Đã hủy')
+        BEGIN
+             RAISERROR(N'Ghế này đã có người đặt.', 16, 1);
+             ROLLBACK;
+             RETURN;
+        END
+		-- TÍNH TOÁN GIÁ TIỀN (Thay thế cho Trigger bị lỗi)
+        DECLARE @GiaChinhThuc MONEY;
+        DECLARE @NgayChieu DATETIME;
+        DECLARE @GiaPhuTro MONEY;
+        
+        -- Lấy thông tin ngày chiếu
+        SELECT @NgayChieu = ThoiGianChieu FROM SuatChieu WHERE SuatChieuID = @SuatChieuID;
+        
+        -- Lấy giá phụ trội (VIP, Đôi...) từ bảng LoaiGhe
+        SELECT @GiaPhuTro = ISNULL(LG.GiaTienPhuTro, 0)
+        FROM Ghe G JOIN LoaiGhe LG ON G.LoaiGheID = LG.LoaiGheID
+        WHERE G.GheID = @GheID;
+
+        -- Công thức: (Giá gốc + Phụ trội) * Hệ số ngày
+        DECLARE @TongGiaTam MONEY = @GiaCoBan + @GiaPhuTro;
+        DECLARE @Thu INT = DATEPART(WEEKDAY, @NgayChieu);
+
+        IF @Thu IN (2, 3) -- Thứ 2, 3: Giảm 5%
+            SET @GiaChinhThuc = @TongGiaTam * 0.95;
+        ELSE IF @Thu IN (7, 1) -- Thứ 7, CN: Tăng 5%
+            SET @GiaChinhThuc = @TongGiaTam * 1.05;
+        ELSE 
+            SET @GiaChinhThuc = @TongGiaTam;
+
+        /* 3. Tạo mã DatVe mới */
+       -- Điền thẳng @GiaChinhThuc vào TongTien thay vì số 0
+        INSERT INTO DatVe (KhachHangID, SuatChieuID, ThoiGianDat, TongTien, TrangThai)
+        VALUES (@KhachHangID, @SuatChieuID, GETDATE(), @GiaChinhThuc, N'Chờ thanh toán');
+		-- Lấy ID vừa được sinh ra
+        DECLARE @NewDatVeID INT = SCOPE_IDENTITY();
+
+        /* 4. Thêm vé (giá gốc, trigger sẽ tự tính theo ngày) */
+        INSERT INTO Ve (DatVeID, GheID, GiaTien)
+        VALUES (@NewDatVeID, @GheID, @GiaChinhThuc);
+
+        /* 5. Trừ số ghế */
+        UPDATE SuatChieu
+        SET SoGheTrong = SoGheTrong - 1
+        WHERE SuatChieuID = @SuatChieuID;
+
+        COMMIT;
+        PRINT N'Đặt vé thành công.';
+    END TRY
+    BEGIN CATCH
+        ROLLBACK;
+        PRINT N'Lỗi xảy ra, đã hoàn tác giao dịch.';
+    END CATCH
+END;
+GO
+
+
+
+
+
+-------------
+---- Xóa bảng Thanh toán
+--DROP TABLE ThanhToan;
+---- Xóa bảng Vé
+--DROP TABLE Ve;
+---- Xóa bảng Đặt vé
+--DROP TABLE DatVe;
+---- Xóa bảng Suất chiếu
+--DROP TABLE SuatChieu;
+---- Xóa bảng Ghế
+--DROP TABLE Ghe;
+---- Xóa bảng Nhân viên
+--DROP TABLE NhanVien;
+---- Xóa bảng Phim
+--DROP TABLE Phim;
+---- Xóa bảng Phòng chiếu
+--DROP TABLE PhongChieu;
+---- Xóa bảng Khách hàng
+--DROP TABLE KhachHang;
+---- Xóa bảng Thể loại phim
+--DROP TABLE TheLoai;
+---- Xóa bảng Chi nhánh
+--DROP TABLE ChiNhanh;
+----Xoá bảng LoaiGhe
+--DROP TABLE LoaiGhe;
+--go
+-----------------------------------------------------------
+---- KIỂM TRA DỮ LIỆU
+-----------------------------------------------------------
+---- Nếu các bảng này chưa tồn tại, hãy tạo chúng để FOREIGN KEY hoạt động
+---- Dùng INT cho các ID để đồng nhất với các bảng chính
+--IF OBJECT_ID('DatVe') IS NULL
+--BEGIN
+--    CREATE TABLE DatVe (DatVeID INT PRIMARY KEY, NgayDat DATETIME);
+--END;
+--IF OBJECT_ID('Ghe') IS NULL
+--BEGIN
+--    CREATE TABLE Ghe (GheID INT PRIMARY KEY, PhongChieuID INT, SoGhe NVARCHAR(10));
+--END;
+--IF OBJECT_ID('ChiNhanh') IS NULL
+--BEGIN
+--    CREATE TABLE ChiNhanh (ChiNhanhID INT PRIMARY KEY, TenChiNhanh NVARCHAR(100));
+--END;
+--GO
+
+
